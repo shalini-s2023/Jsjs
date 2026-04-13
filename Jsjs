@@ -1,0 +1,177 @@
+🧩 ✅ STEP 0 — Install & Start Tools
+Make sure these are installed and running:
+Docker Desktop (Start it)
+Enable Kubernetes inside Docker Desktop
+Jenkins running at http://localhost:8080
+Git installed
+📁 ✅ STEP 1 — Create Project (VS Code)
+📍 Create folder:
+Bash
+web-ci-cd
+📍 Inside it create files:
+Bash
+index.html
+Dockerfile
+deployment.yaml
+Jenkinsfile
+🌐 ✅ STEP 2 — Write HTML (Choose any option)
+Example (Student Details):
+HTML
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Details</title>
+</head>
+<body>
+    <h1>Student Information</h1>
+    <p>Name: Shalini</p>
+    <p>Register No: 23MIS0567</p>
+    <p>Department: Software Engineering</p>
+</body>
+</html>
+📦 ✅ STEP 3 — Dockerfile
+Dockerfile
+FROM nginx:latest
+COPY index.html /usr/share/nginx/html/
+☸️ ✅ STEP 4 — Kubernetes File (deployment.yaml)
+YAML
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-app
+
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-app
+
+  template:
+    metadata:
+      labels:
+        app: web-app
+    spec:
+      containers:
+      - name: web-app
+        image: yourdockerhubusername/web-app:latest
+        ports:
+        - containerPort: 80
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-service
+
+spec:
+  type: NodePort
+  selector:
+    app: web-app
+
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30007
+🔁 ✅ STEP 5 — Push to GitHub
+Bash
+git init
+git add .
+git commit -m "web app CI/CD"
+git branch -M main
+git remote add origin https://github.com/yourusername/web-ci-cd.git
+git push -u origin main
+⚙️ ✅ STEP 6 — Setup Jenkins
+Open:
+Plain text
+http://localhost:8080
+👉 Do this:
+New Item → Pipeline
+Name: web-ci-cd
+Select: Pipeline script from SCM
+SCM → Git
+Paste your GitHub repo URL
+Save
+📄 ✅ STEP 7 — Jenkinsfile
+Paste this in your repo:
+Groovy
+pipeline {
+    agent any
+
+    environment {
+        DOCKER_IMAGE = "yourdockerhubusername/web-app:latest"
+    }
+
+    stages {
+
+        stage('Checkout GitHub') {
+            steps {
+                git branch: 'main',
+                url: 'https://github.com/yourusername/web-ci-cd.git'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                bat "docker build -t %DOCKER_IMAGE% ."
+            }
+        }
+
+        stage('Push to DockerHub') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    bat """
+                    docker login -u %DOCKER_USER% -p %DOCKER_PASS%
+                    docker push %DOCKER_IMAGE%
+                    """
+                }
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                bat 'kubectl apply -f deployment.yaml'
+            }
+        }
+    }
+}
+🔑 ✅ STEP 8 — Add DockerHub Credentials
+In Jenkins:
+Manage Jenkins
+Manage Credentials
+Global → Add Credentials
+Fill:
+Field
+Value
+Username
+your DockerHub username
+Password
+your password
+ID
+dockerhub-creds
+▶️ ✅ STEP 9 — Run Pipeline
+👉 In Jenkins:
+Click Build Now
+👉 You should see stages:
+Checkout
+Docker Build
+Push
+Deploy
+🔍 ✅ STEP 10 — Verify Kubernetes
+Open terminal:
+Bash
+kubectl get pods
+kubectl get svc
+🌍 ✅ STEP 11 — Open Website
+Bash
+minikube service web-service
+OR open:
+Plain text
+http://localhost:30007
+🎯 FINAL FLOW (Say this in viva)
+👉 Code → GitHub → Jenkins → Docker → Kubernetes
+🚀 ONE-LINE EXPLANATION
+👉 “The pipeline automates building, containerizing, and deploying a static web application using Jenkins, Docker, and Kubernetes.”
